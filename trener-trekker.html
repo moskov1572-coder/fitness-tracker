@@ -1,0 +1,377 @@
+<!-- Тренировочный трекер: DDX, июль–август. Фулбоди A/B + пампинг C. -->
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root{
+    --bg:#141519; --bg2:#1b1d23; --card:#23262e; --card2:#2a2e37;
+    --line:#33373f; --ink:#e9ebef; --mut:#9198a3; --mut2:#6b7280;
+    --amber:#f2a93b; --amber-d:#c9862a; --pr:#57d08a; --pr-bg:#1d3327;
+    --mono:"SF Mono",ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace;
+    --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font-family:var(--sans);
+    font-size:15px;line-height:1.4;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:600px;margin:0 auto;padding:18px 14px 90px}
+  .num{font-family:var(--mono);font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+
+  header{margin-bottom:16px}
+  .kicker{font-family:var(--mono);font-size:11px;letter-spacing:.18em;
+    text-transform:uppercase;color:var(--amber);margin-bottom:6px}
+  h1{font-size:22px;font-weight:750;letter-spacing:-.01em}
+  .sub{color:var(--mut);font-size:13px;margin-top:3px}
+  .weekbar{display:flex;align-items:baseline;gap:8px;margin-top:12px;
+    padding:10px 12px;background:var(--bg2);border:1px solid var(--line);border-radius:12px}
+  .weekbar .wk{font-family:var(--mono);font-size:20px;font-weight:700;color:var(--ink)}
+  .weekbar .wl{font-size:12px;color:var(--mut)}
+  .weekbar .prog{flex:1;height:5px;background:var(--line);border-radius:3px;overflow:hidden;margin-left:4px}
+  .weekbar .prog i{display:block;height:100%;background:var(--amber);border-radius:3px}
+
+  .tabs{display:flex;gap:6px;margin:16px 0}
+  .tab{flex:1;text-align:center;padding:9px;border-radius:10px;cursor:pointer;
+    font-size:13px;font-weight:600;color:var(--mut);background:var(--bg2);
+    border:1px solid var(--line);user-select:none}
+  .tab.on{color:#161616;background:var(--amber);border-color:var(--amber)}
+
+  .daypick{display:flex;gap:6px;margin-bottom:12px}
+  .dp{flex:1;padding:11px 6px;border-radius:11px;cursor:pointer;text-align:center;
+    background:var(--card);border:1px solid var(--line);user-select:none}
+  .dp .dl{font-family:var(--mono);font-size:17px;font-weight:700}
+  .dp .dn{font-size:10.5px;color:var(--mut);margin-top:2px;line-height:1.2}
+  .dp.on{border-color:var(--amber);background:var(--card2);box-shadow:0 0 0 1px var(--amber) inset}
+  .dp.on .dl{color:var(--amber)}
+
+  .daterow{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+  .daterow label{font-size:12px;color:var(--mut)}
+  input[type=date]{background:var(--card);border:1px solid var(--line);color:var(--ink);
+    border-radius:9px;padding:8px 10px;font-family:var(--mono);font-size:13px}
+
+  .ex{background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:13px 13px 11px;margin-bottom:11px}
+  .ex.pr{border-color:var(--pr);box-shadow:0 0 0 1px var(--pr) inset}
+  .ex-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:9px}
+  .ex-name{font-weight:650;font-size:14.5px;line-height:1.25}
+  .ex-tag{font-family:var(--mono);font-size:11px;color:var(--mut);white-space:nowrap;
+    background:var(--bg2);padding:3px 7px;border-radius:6px;margin-top:1px}
+  .ex-last{font-family:var(--mono);font-size:11px;color:var(--mut2);margin-bottom:8px}
+  .ex-last b{color:var(--amber-d);font-weight:600}
+  .prbadge{display:inline-block;font-family:var(--mono);font-size:10.5px;font-weight:700;
+    color:var(--pr);background:var(--pr-bg);padding:2px 6px;border-radius:5px;margin-left:6px}
+
+  .sets{display:flex;flex-direction:column;gap:6px}
+  .set{display:grid;grid-template-columns:24px 1fr 1fr;gap:7px;align-items:center}
+  .set .si{font-family:var(--mono);font-size:12px;color:var(--mut2);text-align:center}
+  .fld{position:relative}
+  .fld input{width:100%;background:var(--bg2);border:1px solid var(--line);color:var(--ink);
+    border-radius:9px;padding:9px 10px 9px 10px;font-family:var(--mono);font-size:15px;
+    text-align:center;-moz-appearance:textfield}
+  .fld input::-webkit-outer-spin-button,.fld input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .fld input:focus{outline:none;border-color:var(--amber)}
+  .fld .u{position:absolute;right:9px;top:50%;transform:translateY(-50%);
+    font-size:10px;color:var(--mut2);pointer-events:none;font-family:var(--mono)}
+  .set.solo{grid-template-columns:24px 1fr}
+  .note-in{width:100%;background:var(--bg2);border:1px solid var(--line);color:var(--ink);
+    border-radius:9px;padding:9px;font-family:var(--sans);font-size:13px}
+
+  .save{position:fixed;left:0;right:0;bottom:0;padding:12px 14px calc(12px + env(safe-area-inset-bottom));
+    background:linear-gradient(180deg,transparent,var(--bg) 34%);z-index:5}
+  .save .inner{max-width:600px;margin:0 auto}
+  .save button{width:100%;padding:15px;border:none;border-radius:13px;font-size:15px;
+    font-weight:700;color:#161616;background:var(--amber);cursor:pointer;font-family:var(--sans)}
+  .save button:active{transform:translateY(1px)}
+  .save button.done{background:var(--pr)}
+
+  /* progress tab */
+  .pg-ex{background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:13px;margin-bottom:11px}
+  .pg-h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+  .pg-name{font-weight:650;font-size:14px}
+  .pg-delta{font-family:var(--mono);font-size:12px;font-weight:700}
+  .pg-delta.up{color:var(--pr)} .pg-delta.flat{color:var(--mut)} .pg-delta.down{color:#e8756a}
+  .spark{display:flex;align-items:flex-end;gap:5px;height:60px;margin-bottom:8px}
+  .spark .bar{flex:1;min-width:0;background:var(--card2);border-radius:4px 4px 2px 2px;position:relative}
+  .spark .bar.last{background:linear-gradient(180deg,var(--amber),var(--amber-d))}
+  .spark .bar .v{position:absolute;top:-15px;left:50%;transform:translateX(-50%);
+    font-family:var(--mono);font-size:10px;color:var(--mut)}
+  .spark .bar.last .v{color:var(--amber)}
+  .pg-dates{display:flex;gap:5px}
+  .pg-dates span{flex:1;text-align:center;font-family:var(--mono);font-size:9.5px;color:var(--mut2)}
+  .empty{text-align:center;color:var(--mut);padding:40px 20px;font-size:13px}
+  .empty b{color:var(--ink)}
+
+  .hist{margin-top:8px}
+  .hist h3{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--mut);margin:18px 0 8px}
+  .hrow{display:flex;justify-content:space-between;padding:10px 12px;background:var(--card);
+    border:1px solid var(--line);border-radius:10px;margin-bottom:6px;font-size:13px}
+  .hrow .hd{font-family:var(--mono);color:var(--mut)}
+  .hrow .ht{font-weight:600}
+  .hrow .hx{color:var(--mut);font-size:12px}
+  .del{color:var(--mut2);font-size:11px;cursor:pointer;text-decoration:underline;background:none;border:none}
+  .foot{text-align:center;color:var(--mut2);font-size:11px;margin-top:24px;line-height:1.6}
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="kicker">Тренировочный журнал · DDX</div>
+    <h1>Рекомпозиция · лето</h1>
+    <div class="sub">Фулбоди 2–3×/нед · акцент грудь · спина · руки</div>
+    <div class="weekbar">
+      <span class="wk num" id="wkNum">—</span>
+      <span class="wl">неделя<br>из 8</span>
+      <span class="prog"><i id="wkFill" style="width:0%"></i></span>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <div class="tab on" data-tab="log" onclick="setTab('log')">Тренировка</div>
+    <div class="tab" data-tab="prog" onclick="setTab('prog')">Прогресс</div>
+  </div>
+
+  <!-- LOG -->
+  <section id="logView">
+    <div class="daypick" id="dayPick"></div>
+    <div class="daterow">
+      <label>Дата</label>
+      <input type="date" id="dateIn">
+    </div>
+    <div id="exList"></div>
+  </section>
+
+  <!-- PROGRESS -->
+  <section id="progView" style="display:none">
+    <div id="progList"></div>
+    <div class="hist" id="histBox"></div>
+  </section>
+</div>
+
+<div class="save" id="saveBar" style="display:block">
+  <div class="inner"><button id="saveBtn" onclick="saveSession()">Сохранить тренировку</button></div>
+</div>
+
+<script>
+/* ---------- Программа ---------- */
+const PROGRAM = {
+  A:{ label:"Грудь + спина", ex:[
+    {id:"a1",n:"Жим ногами",tag:"3×10–12",t:"w"},
+    {id:"a2",n:"Жим лёжа (штанга/тренажёр)",tag:"4×8–10",t:"w"},
+    {id:"a3",n:"Тяга верхнего блока к груди",tag:"4×10–12",t:"w"},
+    {id:"a4",n:"Жим на наклонной (верх груди)",tag:"3×10–12",t:"w"},
+    {id:"a5",n:"Горизонтальная тяга в блоке",tag:"3×10–12",t:"w"},
+    {id:"a6",n:"Сведения пек-дек / кроссовер",tag:"3×12–15",t:"w"},
+    {id:"a7",n:"Планка",tag:"3×30–45 сек",t:"time"},
+  ]},
+  B:{ label:"Плечи + руки", ex:[
+    {id:"b1",n:"Сгибание ног лёжа/сидя",tag:"3×12",t:"w"},
+    {id:"b2",n:"Жим над головой сидя",tag:"4×8–10",t:"w"},
+    {id:"b3",n:"Подтягивания в гравитроне / верхний блок",tag:"3×10",t:"w"},
+    {id:"b4",n:"Разведение гантелей в стороны",tag:"3×12–15",t:"w"},
+    {id:"b5",n:"Сгибание на бицепс",tag:"4×10–12",t:"w"},
+    {id:"b6",n:"Разгибание на трицепс в блоке",tag:"4×10–12",t:"w"},
+    {id:"b7",n:"Подъём коленей / скручивания",tag:"3×12–15",t:"reps"},
+  ]},
+  C:{ label:"Пампинг верха", ex:[
+    {id:"c1",n:"Жим в тренажёре на грудь",tag:"3×12",t:"w"},
+    {id:"c2",n:"Тяга верхнего блока широким хватом",tag:"3×12",t:"w"},
+    {id:"c3",n:"Сведения пек-дек",tag:"3×15",t:"w"},
+    {id:"c4",n:"Бицепс на блоке / молот",tag:"3×12",t:"w"},
+    {id:"c5",n:"Трицепс на блоке (канат)",tag:"3×12",t:"w"},
+    {id:"c6",n:"Кардио 15–20 мин (опц.)",tag:"заметка",t:"note"},
+  ]},
+};
+const SETS_COUNT = {}; // parse leading number of tag as # sets
+Object.values(PROGRAM).forEach(d=>d.ex.forEach(e=>{
+  const m = e.tag.match(/^(\d+)×/); SETS_COUNT[e.id] = m?parseInt(m[1]):3;
+}));
+
+const PROG_START = new Date("2026-07-07"); // первый вторник
+const PROG_END   = new Date("2026-08-31");
+
+/* ---------- Хранилище ---------- */
+const mem = {sessions:null};
+const hasStore = (typeof window!=="undefined" && window.storage && typeof window.storage.get==="function");
+async function loadSessions(){
+  if(mem.sessions) return mem.sessions;
+  if(hasStore){ try{ const r=await window.storage.get("ddx:sessions"); mem.sessions=r&&r.value?JSON.parse(r.value):[]; }catch(e){ mem.sessions=[]; } }
+  else mem.sessions=[];
+  return mem.sessions;
+}
+async function persist(){ if(hasStore){ try{ await window.storage.set("ddx:sessions",JSON.stringify(mem.sessions)); }catch(e){} } }
+
+/* ---------- Состояние ---------- */
+let curDay="A", curTab="log";
+const $=id=>document.getElementById(id);
+
+function fmtD(d){ return d.toLocaleDateString("ru-RU",{day:"numeric",month:"short"}); }
+function weekNum(){
+  const now=new Date();
+  const diff=Math.floor((now-PROG_START)/(7*864e5));
+  return Math.min(8,Math.max(1,diff+1));
+}
+function lastSessionFor(day,exId){
+  const ss=mem.sessions.filter(s=>s.day===day&&s.entries[exId]&&s.entries[exId].some(x=>x.w||x.r));
+  if(!ss.length) return null;
+  ss.sort((a,b)=>b.date.localeCompare(a.date));
+  return ss[0].entries[exId];
+}
+function topSet(sets){ // best weighted set: max weight, then reps
+  let best=null;
+  (sets||[]).forEach(s=>{const w=+s.w||0,r=+s.r||0; if(w>0&&(!best||w>best.w||(w===best.w&&r>best.r))) best={w,r};});
+  return best;
+}
+
+/* ---------- Рендер: лог ---------- */
+function renderDayPick(){
+  $("dayPick").innerHTML=Object.entries(PROGRAM).map(([k,v])=>
+    `<div class="dp ${k===curDay?'on':''}" onclick="pickDay('${k}')">
+       <div class="dl">${k}</div><div class="dn">${v.label}</div></div>`).join("");
+}
+function pickDay(k){ curDay=k; renderDayPick(); renderExercises(); }
+
+function renderExercises(){
+  const list=PROGRAM[curDay].ex;
+  $("exList").innerHTML=list.map(e=>{
+    const n=SETS_COUNT[e.id], last=lastSessionFor(curDay,e.id);
+    let lastLine="";
+    if(last){
+      if(e.t==="w"){ const t=topSet(last); if(t) lastLine=`Прошлый раз лучший: <b>${t.w} кг × ${t.r}</b>`; }
+      else if(e.t==="reps"){ const mx=Math.max(...last.map(s=>+s.r||0)); if(mx) lastLine=`Прошлый раз: <b>${mx} повт.</b>`; }
+      else if(e.t==="time"){ const mx=Math.max(...last.map(s=>+s.r||0)); if(mx) lastLine=`Прошлый раз: <b>${mx} сек</b>`; }
+    }
+    let rows="";
+    if(e.t==="note"){
+      rows=`<input class="note-in" id="in_${e.id}_0_r" placeholder="напр. дорожка 18 мин, наклон">`;
+    } else {
+      for(let i=0;i<n;i++){
+        if(e.t==="w"){
+          rows+=`<div class="set">
+            <span class="si">${i+1}</span>
+            <div class="fld"><input inputmode="decimal" id="in_${e.id}_${i}_w" placeholder="—" oninput="checkPR('${e.id}')"><span class="u">кг</span></div>
+            <div class="fld"><input inputmode="numeric" id="in_${e.id}_${i}_r" placeholder="—" oninput="checkPR('${e.id}')"><span class="u">повт</span></div>
+          </div>`;
+        }else{
+          const u=e.t==="time"?"сек":"повт";
+          rows+=`<div class="set solo">
+            <span class="si">${i+1}</span>
+            <div class="fld"><input inputmode="numeric" id="in_${e.id}_${i}_r" placeholder="—"><span class="u">${u}</span></div>
+          </div>`;
+        }
+      }
+    }
+    return `<div class="ex" id="ex_${e.id}">
+      <div class="ex-top"><div class="ex-name" id="nm_${e.id}">${e.n}</div><div class="ex-tag">${e.tag}</div></div>
+      ${lastLine?`<div class="ex-last">${lastLine}</div>`:``}
+      <div class="sets">${rows}</div></div>`;
+  }).join("");
+}
+
+/* «побил прошлый раз» — подсветка */
+function checkPR(exId){
+  const e=PROGRAM[curDay].ex.find(x=>x.id===exId);
+  if(!e||e.t!=="w") return;
+  const n=SETS_COUNT[exId], cur=[];
+  for(let i=0;i<n;i++){ cur.push({w:+($(`in_${exId}_${i}_w`).value)||0, r:+($(`in_${exId}_${i}_r`).value)||0}); }
+  const now=topSet(cur), last=lastSessionFor(curDay,exId);
+  const lt=last?topSet(last):null;
+  const card=$(`ex_${exId}`), nm=$(`nm_${exId}`);
+  const beat = now && lt && (now.w>lt.w || (now.w===lt.w && now.r>lt.r));
+  card.classList.toggle("pr", !!beat);
+  nm.innerHTML = e.n + (beat?`<span class="prbadge">↑ рекорд</span>`:``);
+}
+
+/* ---------- Сохранение ---------- */
+async function saveSession(){
+  await loadSessions();
+  const day=curDay, date=$("dateIn").value||new Date().toISOString().slice(0,10);
+  const entries={}; let any=false;
+  PROGRAM[day].ex.forEach(e=>{
+    const n=SETS_COUNT[e.id], arr=[];
+    if(e.t==="note"){
+      const v=$(`in_${e.id}_0_r`).value.trim(); if(v){arr.push({note:v});any=true;}
+    }else{
+      for(let i=0;i<n;i++){
+        const w=e.t==="w"?($(`in_${e.id}_${i}_w`).value||""):"";
+        const r=$(`in_${e.id}_${i}_r`).value||"";
+        if(w||r){arr.push({w,r});any=true;}
+      }
+    }
+    if(arr.length) entries[e.id]=arr;
+  });
+  if(!any){ flashBtn("Заполни хотя бы один подход",true); return; }
+  mem.sessions.push({id:Date.now(),date,day,entries});
+  await persist();
+  flashBtn("Сохранено ✓");
+  // очистить поля
+  renderExercises();
+}
+function flashBtn(txt,warn){
+  const b=$("saveBtn"), old="Сохранить тренировку";
+  b.textContent=txt; if(!warn)b.classList.add("done");
+  setTimeout(()=>{b.textContent=old;b.classList.remove("done");},1400);
+}
+
+/* ---------- Рендер: прогресс ---------- */
+function renderProgress(){
+  const box=$("progList"), hist=$("histBox");
+  if(!mem.sessions.length){
+    box.innerHTML=`<div class="empty">Пока пусто.<br>Проведи первую тренировку — <b>здесь появится динамика весов</b> по каждому упражнению.</div>`;
+    hist.innerHTML=""; return;
+  }
+  // по каждому весовому упражнению — история лучших подходов
+  const cards=[];
+  Object.entries(PROGRAM).forEach(([day,d])=>{
+    d.ex.filter(e=>e.t==="w").forEach(e=>{
+      const pts=mem.sessions.filter(s=>s.entries[e.id]).sort((a,b)=>a.date.localeCompare(b.date))
+        .map(s=>({date:s.date,top:topSet(s.entries[e.id])})).filter(p=>p.top&&p.top.w>0);
+      if(pts.length<1) return;
+      const first=pts[0].top.w, last=pts[pts.length-1].top.w, delta=last-first;
+      const dCls=delta>0?"up":delta<0?"down":"flat";
+      const dTxt=delta>0?`+${delta} кг`:delta<0?`${delta} кг`:`0 кг`;
+      const recent=pts.slice(-6), mx=Math.max(...recent.map(p=>p.top.w));
+      const bars=recent.map((p,i)=>{
+        const h=Math.max(14,Math.round(p.top.w/mx*100));
+        return `<div class="bar ${i===recent.length-1?'last':''}" style="height:${h}%"><span class="v">${p.top.w}</span></div>`;
+      }).join("");
+      const dates=recent.map(p=>`<span>${fmtD(new Date(p.date))}</span>`).join("");
+      cards.push(`<div class="pg-ex">
+        <div class="pg-h"><span class="pg-name">${e.n} <span style="color:var(--mut2);font-family:var(--mono);font-size:11px">${day}</span></span>
+        <span class="pg-delta ${dCls}">${dTxt}</span></div>
+        <div class="spark">${bars}</div>
+        <div class="pg-dates">${dates}</div></div>`);
+    });
+  });
+  box.innerHTML = cards.length?cards.join(""):`<div class="empty">Внеси веса в упражнениях — <b>появятся графики прогрессии</b>.</div>`;
+
+  // журнал сессий
+  const ss=[...mem.sessions].sort((a,b)=>b.date.localeCompare(a.date));
+  hist.innerHTML=`<h3>Журнал тренировок · ${ss.length}</h3>`+ss.map(s=>{
+    const cnt=Object.keys(s.entries).length;
+    return `<div class="hrow"><div>
+      <span class="ht">День ${s.day}</span> <span class="hx">· ${PROGRAM[s.day].label}</span><br>
+      <span class="hd">${fmtD(new Date(s.date))} · ${cnt} упр.</span></div>
+      <button class="del" onclick="delSession(${s.id})">удалить</button></div>`;
+  }).join("");
+}
+async function delSession(id){
+  mem.sessions=mem.sessions.filter(s=>s.id!==id); await persist(); renderProgress();
+}
+
+/* ---------- Вкладки ---------- */
+function setTab(t){
+  curTab=t;
+  document.querySelectorAll(".tab").forEach(el=>el.classList.toggle("on",el.dataset.tab===t));
+  $("logView").style.display = t==="log"?"block":"none";
+  $("progView").style.display= t==="prog"?"block":"none";
+  $("saveBar").style.display = t==="log"?"block":"none";
+  if(t==="prog") renderProgress();
+}
+
+/* ---------- Инициализация ---------- */
+(async function init(){
+  await loadSessions();
+  $("dateIn").value=new Date().toISOString().slice(0,10);
+  const wk=weekNum();
+  $("wkNum").textContent=wk;
+  $("wkFill").style.width=(wk/8*100)+"%";
+  renderDayPick(); renderExercises();
+})();
+</script>
